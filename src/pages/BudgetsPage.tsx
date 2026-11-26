@@ -148,15 +148,9 @@ function BudgetsContent({ mesInicial }: { mesInicial: string }) {
       <PageHeader
         title="Presupuesto"
         action={
-          <div className="flex gap-2">
-            <button type="button" onClick={() => setNuevoItem(true)} className={`${primaryBtn} py-2 text-sm`}>
-              <Icon className="h-4 w-4">{icons.plus}</Icon>
-              Agregar ítem
-            </button>
-            <Link to="/plantilla" className={`${secondaryBtn} py-2 text-sm`}>
-              Plantilla
-            </Link>
-          </div>
+          <Link to="/plantilla" className={`${secondaryBtn} py-2 text-sm`}>
+            Plantilla
+          </Link>
         }
       />
 
@@ -433,6 +427,16 @@ function BudgetsContent({ mesInicial }: { mesInicial: string }) {
         </Sheet>
       )}
 
+      <button
+        type="button"
+        onClick={() => setNuevoItem(true)}
+        className="fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-ink text-acid shadow-2xl transition active:scale-95 lg:right-10 lg:bottom-10"
+        aria-label="Agregar ítem"
+        title="Agregar ítem"
+      >
+        <Icon className="h-6 w-6">{icons.plus}</Icon>
+      </button>
+
       {editing && (
         <Sheet title={editing.nombre} onClose={() => setEditing(null)}>
           <EntryForm
@@ -524,12 +528,21 @@ function EntryRow({
         <button
           type="button"
           onClick={onEdit}
-          disabled={pagado}
-          className="min-w-0 truncate text-left font-medium text-ink disabled:cursor-default"
+          title="Editar valor del presupuesto"
+          className="min-w-0 truncate text-left font-medium text-ink"
         >
           {entry.nombre}
         </button>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onEdit}
+            aria-label={`Editar valor de ${entry.nombre}`}
+            title="Editar valor del presupuesto"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 text-ink"
+          >
+            <Icon className="h-3.5 w-3.5">{icons.editar}</Icon>
+          </button>
           {onMoveUp && (
             <button
               type="button"
@@ -883,6 +896,11 @@ function EntryForm({
       <p className="text-sm text-slate-600">
         Monto de este mes: <span className="font-semibold text-slate-900">{formatMoney(monto, moneda)}</span>
       </p>
+      {entry.transaction_id && (
+        <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Este ítem ya está pagado. Al guardar también se actualizará el monto del movimiento asociado.
+        </p>
+      )}
 
       {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
 

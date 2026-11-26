@@ -338,11 +338,20 @@ router.patch('/budget-entries/:id', async (req: AuthedRequest, res) => {
   const parsed = schema.safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: 'Datos inválidos' })
   const p = parsed.data
-  const update: any = {}
-  if (p.tipo_monto !== undefined) update.tipo_monto = p.tipo_monto
-  if (p.valor !== undefined) update.valor = p.valor
-  if (p.monto !== undefined) update.monto = p.monto
-  await BudgetEntry.updateOne({ _id: req.params.id, user_id: uid(req) }, update)
+  const entry: any = await BudgetEntry.findOne({ _id: req.params.id, user_id: uid(req) })
+  if (!entry) return res.status(404).json({ error: 'Elemento de presupuesto no encontrado' })
+  const oldMonto = Number(entry.monto)
+  if (p.tipo_monto !== undefined) entry.tipo_monto = p.tipo_monto
+  if (p.valor !== undefined) entry.valor = p.valor
+  if (p.monto !== undefined) entry.monto = p.monto
+  await entry.save()
+  // Mantener sincronizado el movimiento cuando el ítem ya fue pagado.
+  if (entry.transaction_id && Number(entry.monto) !== oldMonto) {
+    await Transaction.updateOne(
+      { _id: entry.transaction_id, user_id: uid(req) },
+      { monto: Number(entry.monto) },
+    )
+  }
   res.json({ ok: true })
 })
 

@@ -21,7 +21,7 @@ export default defineConfig(({ command }) => ({
         short_name: 'Finanzas',
         description: 'Finanzas personales',
         lang: 'es',
-        theme_color: '#121212',
+        theme_color: '#c9ec6e',
         background_color: '#f3f6ee',
         display: 'standalone',
         icons: [
