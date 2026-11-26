@@ -9,7 +9,17 @@ import apiRouter from './routes/api.js'
 dotenv.config()
 
 const app = express()
-app.use(cors({ origin: process.env.FRONTEND_URL || '*', credentials: true }))
+const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173'
+const frontendOrigin = new URL(frontendUrl).origin
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Los navegadores envían solo el origen (sin path ni barra final).
+    if (!origin || origin === frontendOrigin) return callback(null, true)
+    return callback(new Error('Origen no permitido por CORS'))
+  },
+  credentials: true,
+}))
 app.use(express.json())
 
 app.get('/health', (_req, res) => res.json({ ok: true }))
