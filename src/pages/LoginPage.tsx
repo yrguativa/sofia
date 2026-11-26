@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { Icon } from '../components/icons'
 import { icons } from '../components/iconPaths'
+import { PasswordInput } from '../components/PasswordInput'
 import { AuthScreen, Field, inputCls, primaryBtn } from '../components/ui'
 
 type Mode = 'login' | 'signup'
@@ -96,14 +97,12 @@ export function LoginPage() {
         </Field>
 
         <Field label="Contraseña" hint={isLogin ? undefined : 'Mínimo 12 caracteres. Guárdala en KeePass.'}>
-          <input
-            type="password"
+          <PasswordInput
             name="password"
             autoComplete={isLogin ? 'current-password' : 'new-password'}
             minLength={isLogin ? undefined : 12}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={inputCls}
             required
           />
         </Field>

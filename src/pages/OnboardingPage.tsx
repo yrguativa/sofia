@@ -4,16 +4,19 @@ import { Card, Empty, ErrorText, Field, Loading, PageHeader, inputCls, primaryBt
 import { MoneyInput } from '../components/MoneyInput'
 import {
   createCategory,
+  deleteAccount,
   deleteCategory,
   deletePlanItem,
   deleteSalarioHistorial,
   generarMes,
   getProfile,
   getSalario,
+  listAccounts,
   listCategories,
   listEntries,
   listPlanItems,
   listSalarioHistorial,
+  saveAccount,
   savePlanItem,
   saveSalarioHistorial,
   updateProfile,
@@ -21,12 +24,13 @@ import {
 import { useAuth } from '../auth/AuthContext'
 import { currentMonth, formatMoney, mesDePresupuesto, monthLabel } from '../lib/format'
 import { parseMoney } from '../lib/money'
-import { grupos, type CategoryType, type PlanGrupo } from '../lib/types'
+import { grupos, type AccountType, type CategoryType, type PlanGrupo } from '../lib/types'
 
 const monedas = ['COP', 'USD', 'EUR', 'MXN', 'ARS', 'CLP', 'PEN', 'BRL']
 
 type Datos = {
   profile: Awaited<ReturnType<typeof getProfile>>
+  accounts: Awaited<ReturnType<typeof listAccounts>>
   salarios: Awaited<ReturnType<typeof listSalarioHistorial>>
   categories: Awaited<ReturnType<typeof listCategories>>
   planItems: Awaited<ReturnType<typeof listPlanItems>>
@@ -49,14 +53,15 @@ export function OnboardingPage() {
   const cargar = useCallback(async (mesOverride?: string) => {
     const profile = await getProfile()
     const mes = mesOverride ?? mesDePresupuesto(new Date(), profile.dia_pago)
-    const [salarios, categories, planItems, salarioMes, entries] = await Promise.all([
+    const [accounts, salarios, categories, planItems, salarioMes, entries] = await Promise.all([
+      listAccounts(),
       listSalarioHistorial(),
       listCategories(),
       listPlanItems(),
       getSalario(mes),
       listEntries(mes),
     ])
-    return { profile, salarios, categories, planItems, salarioMes, entriesCount: entries.length, mes } satisfies Datos
+    return { profile, accounts, salarios, categories, planItems, salarioMes, entriesCount: entries.length, mes } satisfies Datos
   }, [])
 
   useEffect(() => {
@@ -95,12 +100,13 @@ export function OnboardingPage() {
   if (error) return <><PageHeader title="Bienvenido" /><ErrorText>{error}</ErrorText></>
   if (!datos) return <><PageHeader title="Bienvenido" /><Loading /></>
 
-  const totalPasos = 6
+  const totalPasos = 7
 
   function puedeAvanzar(): string | null {
-    if (paso === 1 && datos!.salarios.length === 0) return 'Registra tu salario para continuar.'
-    if (paso === 3 && datos!.planItems.length === 0) return 'Agrega al menos un gasto a tu plantilla para continuar.'
-    if (paso === 4 && datos!.entriesCount === 0) return 'Pulsa "Generar presupuesto" para continuar.'
+    if (paso === 1 && datos!.accounts.length === 0) return 'Agrega al menos una cuenta para continuar.'
+    if (paso === 2 && datos!.salarios.length === 0) return 'Registra tu salario para continuar.'
+    if (paso === 4 && datos!.planItems.length === 0) return 'Agrega al menos un gasto a tu plantilla para continuar.'
+    if (paso === 5 && datos!.entriesCount === 0) return 'Pulsa "Generar presupuesto" para continuar.'
     return null
   }
 
@@ -131,15 +137,16 @@ export function OnboardingPage() {
         </div>
 
         {paso === 0 && <PasoPerfil profile={datos.profile} onSaved={recargar} onNext={siguiente} saving={saving} setSaving={setSaving} />}
-        {paso === 1 && <PasoSalario mes={datos.mes} salarios={datos.salarios} moneda={datos.profile.moneda} onChanged={recargar} />}
-        {paso === 2 && <PasoCategorias categories={datos.categories} onChanged={recargar} />}
-        {paso === 3 && <PasoPlantilla onChanged={recargar} planItems={datos.planItems} categories={datos.categories} moneda={datos.profile.moneda} />}
-        {paso === 4 && <PasoPresupuesto datos={datos} mes={mesSel ?? datos.mes} onMesChange={cambiarMes} onChanged={() => recargar()} />}
-        {paso === 5 && <PasoFinal onFinish={finalizar} finalizing={finalizing} />}
+        {paso === 1 && <PasoCuentas accounts={datos.accounts} moneda={datos.profile.moneda} onChanged={recargar} />}
+        {paso === 2 && <PasoSalario mes={datos.mes} salarios={datos.salarios} moneda={datos.profile.moneda} onChanged={recargar} />}
+        {paso === 3 && <PasoCategorias categories={datos.categories} onChanged={recargar} />}
+        {paso === 4 && <PasoPlantilla onChanged={recargar} planItems={datos.planItems} categories={datos.categories} moneda={datos.profile.moneda} />}
+        {paso === 5 && <PasoPresupuesto datos={datos} mes={mesSel ?? datos.mes} onMesChange={cambiarMes} onChanged={() => recargar()} />}
+        {paso === 6 && <PasoFinal onFinish={finalizar} finalizing={finalizing} />}
 
         {avisoPaso && <ErrorText>{avisoPaso}</ErrorText>}
 
-        {paso > 0 && paso < 5 && (
+        {paso > 0 && paso < 6 && (
           <div className="flex gap-2">
             <button type="button" onClick={() => { setAvisoPaso(null); setPaso((p) => p - 1) }} className={`${secondaryBtn} flex-1`}>
               Anterior
@@ -149,8 +156,8 @@ export function OnboardingPage() {
             </button>
           </div>
         )}
-        {paso === 5 && (
-          <button type="button" onClick={() => setPaso(4)} className={`${secondaryBtn} w-full`}>
+        {paso === 6 && (
+          <button type="button" onClick={() => setPaso(5)} className={`${secondaryBtn} w-full`}>
             Anterior
           </button>
         )}
@@ -229,7 +236,91 @@ function PasoPerfil({ profile, onSaved, onNext, saving, setSaving }: {
   )
 }
 
-/* ---------- Paso 1: Salario ---------- */
+/* ---------- Paso 1: Cuentas ---------- */
+function PasoCuentas({ accounts, moneda, onChanged }: {
+  accounts: Datos['accounts']
+  moneda: string
+  onChanged: () => Promise<void>
+}) {
+  const [nombre, setNombre] = useState('')
+  const [tipo, setTipo] = useState<AccountType>('banco')
+  const [saldo, setSaldo] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function guardar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setError(null)
+    if (!nombre.trim()) return setError('Ponle un nombre a la cuenta.')
+    setSaving(true)
+    try {
+      await saveAccount({ nombre: nombre.trim(), tipo, saldo_inicial: parseMoney(saldo) })
+      setNombre('')
+      setSaldo('')
+      await onChanged()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo guardar.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="text-center">
+        <h2 className="text-xl font-bold text-ink">Crea tu primera cuenta</h2>
+        <p className="mt-1 text-sm text-zinc-600">Una cuenta representa tu efectivo, banco, tarjeta o ahorro. Aquí se calculará tu saldo.</p>
+      </div>
+      <form onSubmit={guardar} className="flex flex-col gap-3 rounded-2xl bg-mist p-4">
+        <Field label="Nombre de la cuenta">
+          <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} placeholder="Ej. Bancolombia" className={inputCls} required />
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Tipo">
+            <select value={tipo} onChange={(e) => setTipo(e.target.value as AccountType)} className={inputCls}>
+              <option value="efectivo">Efectivo</option>
+              <option value="banco">Banco</option>
+              <option value="tarjeta">Tarjeta</option>
+              <option value="ahorro">Ahorro</option>
+            </select>
+          </Field>
+          <Field label={`Saldo inicial (${moneda})`}>
+            <MoneyInput value={saldo} onChange={setSaldo} />
+          </Field>
+        </div>
+        {error && <ErrorText>{error}</ErrorText>}
+        <button type="submit" disabled={saving} className={primaryBtn}>
+          {saving ? 'Guardando…' : 'Crear cuenta'}
+        </button>
+      </form>
+      {accounts.length === 0 ? (
+        <Empty>Aún no tienes cuentas. Crea una arriba para continuar.</Empty>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {accounts.map((a) => (
+            <li key={a.id} className="flex items-center justify-between gap-2 rounded-2xl bg-mist px-4 py-3 text-sm">
+              <span className="text-ink">{a.nombre} <span className="text-xs text-zinc-500">· {a.tipo} · {formatMoney(a.saldo_inicial, moneda)}</span></span>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (window.confirm(`¿Eliminar "${a.nombre}"?`)) {
+                    await deleteAccount(a.id)
+                    await onChanged()
+                  }
+                }}
+                className="text-sm font-medium text-red-600"
+              >
+                Quitar
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/* ---------- Paso 2: Salario ---------- */
 function PasoSalario({ mes, salarios, moneda, onChanged }: {
   mes: string
   salarios: Datos['salarios']
@@ -301,7 +392,7 @@ function PasoSalario({ mes, salarios, moneda, onChanged }: {
   )
 }
 
-/* ---------- Paso 2: Categorías ---------- */
+/* ---------- Paso 3: Categorías ---------- */
 function PasoCategorias({ categories, onChanged }: {
   categories: Datos['categories']
   onChanged: () => Promise<void>
@@ -432,7 +523,7 @@ function PasoCategorias({ categories, onChanged }: {
   )
 }
 
-/* ---------- Paso 3: Plantilla ---------- */
+/* ---------- Paso 4: Plantilla ---------- */
 function PasoPlantilla({ planItems, categories, moneda, onChanged }: {
   planItems: Datos['planItems']
   categories: Datos['categories']
@@ -584,7 +675,7 @@ function PasoPlantilla({ planItems, categories, moneda, onChanged }: {
   )
 }
 
-/* ---------- Paso 4: Presupuesto ---------- */
+/* ---------- Paso 5: Presupuesto ---------- */
 function PasoPresupuesto({ datos, mes, onMesChange, onChanged }: {
   datos: Datos
   mes: string
@@ -615,7 +706,7 @@ function PasoPresupuesto({ datos, mes, onMesChange, onChanged }: {
     setError(null)
     setOk(null)
     if (datos.salarioMes == null) {
-      setError('Primero registra tu salario (vuelve al paso 2).')
+      setError('Primero registra tu salario (vuelve al paso 3).')
       return
     }
     if (datos.planItems.length === 0) {
@@ -666,7 +757,7 @@ function PasoPresupuesto({ datos, mes, onMesChange, onChanged }: {
   )
 }
 
-/* ---------- Paso 5: Final ---------- */
+/* ---------- Paso 6: Final ---------- */
 function PasoFinal({ onFinish, finalizing }: {
   onFinish: () => void
   finalizing: boolean

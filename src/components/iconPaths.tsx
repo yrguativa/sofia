@@ -141,6 +141,17 @@ export const icons = {
       <path d="m20 20-3.5-3.5" />
     </>
   ),
+  eye: (
+    <>
+      <path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  eyeOff: (
+    <>
+      <path d="M3 3l18 18M10.6 5.2A9.8 9.8 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.1 2.8M6.2 6.2A17 17 0 0 0 2.5 12s3.5 7 9.5 7a9.8 9.8 0 0 0 3.1-.5M10 10a2.8 2.8 0 0 0 4 4" />
+    </>
+  ),
 }
 
 export const tipoMovimientoIcon: Record<TxType, ReactNode> = {

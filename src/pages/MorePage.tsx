@@ -5,6 +5,7 @@ import { Icon } from '../components/icons'
 import { icons } from '../components/iconPaths'
 import { Card, ErrorText, Field, Loading, PageHeader, inputCls, primaryBtn, secondaryBtn } from '../components/ui'
 import { Sheet } from '../components/Sheet'
+import { PasswordInput } from '../components/PasswordInput'
 import { getProfile, updateProfile } from '../lib/db'
 import { supabase } from '../lib/supabase'
 import { useLoad } from '../lib/useLoad'
@@ -17,12 +18,38 @@ export function MorePage() {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [passwordOpen, setPasswordOpen] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [totpCode, setTotpCode] = useState('')
+  const [changingPassword, setChangingPassword] = useState(false)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
 
   const loader = useCallback(() => getProfile(), [])
   const { data, error, reload } = useLoad(loader)
 
   if (error) return <ErrorText>{error}</ErrorText>
   if (!data) return <Loading />
+
+  async function handleChangePassword(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setPasswordError(null)
+    if (newPassword.length < 12) return setPasswordError('La contraseña debe tener al menos 12 caracteres.')
+    if (totpCode.length !== 6) return setPasswordError('Escribe el código TOTP de 6 dígitos.')
+    setChangingPassword(true)
+    try {
+      const { error } = await supabase.auth.changePassword({ password: newPassword, code: totpCode })
+      if (error) throw new Error(error.message)
+      setPasswordOpen(false)
+      setNewPassword('')
+      setTotpCode('')
+      await signOut()
+      window.alert('Contraseña actualizada. Se cerró tu sesión; vuelve a iniciar sesión.')
+    } catch (err) {
+      setPasswordError(err instanceof Error ? err.message : 'No se pudo cambiar la contraseña.')
+    } finally {
+      setChangingPassword(false)
+    }
+  }
 
   return (
     <>
@@ -51,6 +78,13 @@ export function MorePage() {
             <p className="mt-3 text-sm text-zinc-400">
               La verificación en dos pasos está activa. Tus códigos se guardan en KeePass.
             </p>
+            <button
+              type="button"
+              onClick={() => { setPasswordError(null); setPasswordOpen(true) }}
+              className="mt-4 w-full rounded-full bg-white/10 px-5 py-3 font-medium text-white transition hover:bg-white/15"
+            >
+              Cambiar contraseña
+            </button>
           </section>
 
       <Card className="border border-red-200 bg-red-50">
@@ -85,6 +119,46 @@ export function MorePage() {
           </button>
         </div>
       </div>
+
+      {passwordOpen && (
+        <Sheet title="Cambiar contraseña" onClose={() => { if (!changingPassword) setPasswordOpen(false) }}>
+          <form onSubmit={handleChangePassword} className="flex flex-col gap-4">
+            <p className="text-sm text-zinc-600">
+              Escribe tu nueva contraseña y confirma con el código actual de tu app autenticadora. Al guardar se cerrará tu sesión.
+            </p>
+            <Field label="Nueva contraseña" hint="Mínimo 12 caracteres. Guárdala en KeePass.">
+              <PasswordInput
+                name="new-password"
+                autoComplete="new-password"
+                minLength={12}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="Código TOTP" hint="Código de 6 dígitos de KeePass o Aegis.">
+              <input
+                name="one-time-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
+                className={`${inputCls} text-center text-2xl tracking-widest`}
+                required
+              />
+            </Field>
+            {passwordError && <ErrorText>{passwordError}</ErrorText>}
+            <button type="submit" disabled={changingPassword || newPassword.length < 12 || totpCode.length !== 6} className={primaryBtn}>
+              {changingPassword ? 'Guardando…' : 'Cambiar contraseña y cerrar sesión'}
+            </button>
+            <button type="button" onClick={() => setPasswordOpen(false)} disabled={changingPassword} className={`${secondaryBtn} w-full`}>
+              Cancelar
+            </button>
+          </form>
+        </Sheet>
+      )}
 
       {deleteOpen && (
         <Sheet title="Eliminar cuenta" onClose={() => setDeleteOpen(false)}>

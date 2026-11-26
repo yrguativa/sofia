@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { isValidObjectId } from 'mongoose'
 import {
   User, MfaFactor, ResetToken,
 } from '../models.js'
@@ -43,6 +44,7 @@ router.post('/signin', async (req, res) => {
 })
 
 router.get('/session', requireAuth, async (req: AuthedRequest, res) => {
+  if (!isValidObjectId(req.auth!.sub)) return res.status(401).json({ error: 'Sesión no válida' })
   const user = await User.findById(req.auth!.sub)
   if (!user) return res.status(401).json({ error: 'Sesión no válida' })
   const verified = await MfaFactor.countDocuments({ user_id: String(user._id), status: 'verified' })
@@ -125,6 +127,20 @@ router.post('/password/reset', async (req, res) => {
   await User.findByIdAndUpdate(row.user_id, { password_hash })
   row.used = true
   await row.save()
+  res.json({ ok: true })
+})
+
+router.post('/password/change', requireAuth, async (req: AuthedRequest, res) => {
+  if (req.auth!.aal !== 'aal2') return res.status(401).json({ error: 'Debes completar la verificación en dos pasos.' })
+  const schema = z.object({ password: z.string().min(12), code: z.string().min(6).max(8) })
+  const parsed = schema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'La contraseña debe tener al menos 12 caracteres y el código TOTP es obligatorio.' })
+  const factor = await MfaFactor.findOne({ user_id: req.auth!.sub, status: 'verified' })
+  if (!factor || !verifyTotp(parsed.data.code, factor.secret)) {
+    return res.status(400).json({ error: 'Código TOTP incorrecto.' })
+  }
+  const password_hash = await hashPassword(parsed.data.password)
+  await User.findByIdAndUpdate(req.auth!.sub, { password_hash })
   res.json({ ok: true })
 })
 

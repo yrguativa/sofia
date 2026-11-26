@@ -128,6 +128,14 @@ export const supabase = {
         return { error: { message: e.message } }
       }
     },
+    async changePassword({ password, code }: { password: string; code: string }) {
+      try {
+        await apiFetch('/api/auth/password/change', { method: 'POST', body: JSON.stringify({ password, code }) })
+        return { error: null }
+      } catch (e: any) {
+        return { error: { message: e.message } }
+      }
+    },
     mfa: {
       async listFactors() {
         try {
