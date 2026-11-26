@@ -1,7 +1,7 @@
 # Finanzas
 
 App de finanzas personales, mobile-first y instalable como PWA.
-Stack: React + Vite + TypeScript + Tailwind, con API propia (Node/Express) y Postgres en Render.
+Stack: React + Vite + TypeScript + Tailwind, con API propia (Node/Express) y MongoDB (Atlas/Render).
 
 ## Desarrollo
 
