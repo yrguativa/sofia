@@ -103,6 +103,7 @@ export type Debt = {
   tasa_interes: number
   cuotas: number
   cuota_mensual: number
+  seguro: number
   fecha_inicio: string
   saldo_pendiente: number
   plan_item_id: string | null

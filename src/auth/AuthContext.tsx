@@ -1,12 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 
 export type AuthStatus = 'loading' | 'signed_out' | 'mfa_enroll' | 'mfa_verify' | 'ready'
 
 type AuthContextValue = {
   status: AuthStatus
-  user: User | null
+  user: any | null
   refreshStatus: () => Promise<void>
   signOut: () => Promise<void>
 }
@@ -15,7 +14,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading')
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<any | null>(null)
 
   const refreshStatus = useCallback(async () => {
     const { data: sessionData } = await supabase.auth.getSession()
@@ -30,7 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(session.user)
 
     const { data: factorsData } = await supabase.auth.mfa.listFactors()
-    const verifiedTotp = factorsData?.totp.filter((f) => f.status === 'verified') ?? []
+    const verifiedTotp = factorsData?.totp.filter((f: any) => f.status === "verified") ?? []
 
     if (verifiedTotp.length === 0) {
       setStatus('mfa_enroll')

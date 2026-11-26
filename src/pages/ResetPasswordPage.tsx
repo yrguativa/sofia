@@ -18,12 +18,6 @@ export function ResetPasswordPage() {
     if (password !== confirm) return setError('Las contraseñas no coinciden.')
 
     setSaving(true)
-    const { data } = await supabase.auth.getSession()
-    if (!data.session) {
-      setSaving(false)
-      return setError('El enlace venció o ya fue usado. Pide uno nuevo desde la pantalla de login.')
-    }
-
     const { error } = await supabase.auth.updateUser({ password })
     if (error) {
       setSaving(false)

@@ -29,7 +29,7 @@ export function MfaSetupPage() {
     async function enroll() {
       const { data: factors } = await supabase.auth.mfa.listFactors()
       const pending = (factors?.all ?? []).filter(
-        (f) => f.factor_type === 'totp' && (f.status as string) === 'unverified',
+        (f: any) => f.factor_type === "totp" && (f.status as string) === "unverified",
       )
       for (const f of pending) {
         await supabase.auth.mfa.unenroll({ factorId: f.id })

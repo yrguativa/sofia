@@ -73,6 +73,7 @@ export function DebtDetailPage() {
           tasa_interes: debt.tasa_interes,
           cuotas: debt.cuotas,
           cuota_mensual: debt.cuota_mensual,
+          seguro: debt.seguro,
           fecha_inicio: debt.fecha_inicio,
           saldo_pendiente: Math.max(0, debt.saldo_pendiente - monto),
           plan_item_id: debt.plan_item_id,
@@ -102,6 +103,7 @@ export function DebtDetailPage() {
           tasa_interes: debt.tasa_interes,
           cuotas: debt.cuotas,
           cuota_mensual: debt.cuota_mensual,
+          seguro: debt.seguro,
           fecha_inicio: debt.fecha_inicio,
           saldo_pendiente: debt.saldo_pendiente + monto,
           plan_item_id: debt.plan_item_id,
@@ -151,6 +153,10 @@ export function DebtDetailPage() {
             <div className="rounded-[20px] bg-mist p-4">
               <p className="text-xs text-zinc-500">Cuota mensual</p>
               <p className="mt-1 font-bold text-ink">{formatMoney(debt.cuota_mensual, moneda)}</p>
+            </div>
+            <div className="rounded-[20px] bg-mist p-4">
+              <p className="text-xs text-zinc-500">Seguro mensual</p>
+              <p className="mt-1 font-bold text-ink">{debt.seguro > 0 ? formatMoney(debt.seguro, moneda) : '-'}</p>
             </div>
             <div className="rounded-[20px] bg-emerald-50 p-4">
               <p className="text-xs text-emerald-600">Pagado</p>
@@ -488,6 +494,7 @@ function DebtEditForm({ debt, onSaved }: { debt: Debt; onSaved: () => void }) {
   const [tasa, setTasa] = useState(String(debt.tasa_interes))
   const [cuotas, setCuotas] = useState(String(debt.cuotas))
   const [cuotaMensual, setCuotaMensual] = useState(String(debt.cuota_mensual))
+  const [seguro, setSeguro] = useState(String(debt.seguro ?? 0))
   const [fechaInicio, setFechaInicio] = useState(debt.fecha_inicio)
   const [saldoPendiente, setSaldoPendiente] = useState(String(debt.saldo_pendiente))
   const [saving, setSaving] = useState(false)
@@ -511,6 +518,7 @@ function DebtEditForm({ debt, onSaved }: { debt: Debt; onSaved: () => void }) {
           tasa_interes: Number(tasa.replace(',', '.')),
           cuotas: c,
           cuota_mensual: cm,
+          seguro: parseMoney(seguro),
           fecha_inicio: fechaInicio,
           saldo_pendiente: sp,
           plan_item_id: debt.plan_item_id,
@@ -541,6 +549,9 @@ function DebtEditForm({ debt, onSaved }: { debt: Debt; onSaved: () => void }) {
       </Field>
       <Field label="Cuota mensual">
         <MoneyInput value={cuotaMensual} onChange={setCuotaMensual} className={inputCls} required />
+      </Field>
+      <Field label="Seguro mensual (opcional)">
+        <MoneyInput value={seguro} onChange={setSeguro} className={inputCls} />
       </Field>
       <Field label="Saldo pendiente">
         <MoneyInput value={saldoPendiente} onChange={setSaldoPendiente} className={inputCls} required />

@@ -15,7 +15,7 @@ export function MfaVerifyPage() {
     setLoading(true)
 
     const { data: factors } = await supabase.auth.mfa.listFactors()
-    const factor = factors?.totp.find((f) => f.status === 'verified')
+    const factor = factors?.totp.find((f: any) => f.status === "verified")
     if (!factor) {
       await refreshStatus()
       return

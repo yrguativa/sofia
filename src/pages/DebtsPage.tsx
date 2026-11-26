@@ -56,7 +56,7 @@ export function DebtsPage() {
                       <div>
                         <p className="font-semibold text-ink">{d.nombre}</p>
                         <p className="text-xs text-zinc-500">
-                          {d.cuotas} cuotas · {d.tasa_interes}% anual
+                          {d.cuotas} cuotas · {d.tasa_interes}% anual{d.seguro > 0 ? ` · seguro ${formatMoney(d.seguro, moneda)}/mes` : ''}
                         </p>
                       </div>
                     </div>
@@ -74,6 +74,10 @@ export function DebtsPage() {
                     <div>
                       <p className="text-xs text-zinc-500">Cuota mensual</p>
                       <p className="font-medium text-ink">{formatMoney(d.cuota_mensual, moneda)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-zinc-500">Seguro mensual</p>
+                      <p className="font-medium text-ink">{d.seguro > 0 ? formatMoney(d.seguro, moneda) : '-'}</p>
                     </div>
                     <div>
                       <p className="text-xs text-zinc-500">Pagado</p>
@@ -107,6 +111,7 @@ function DebtForm({ onSaved }: { onSaved: () => void }) {
   const [tasa, setTasa] = useState('0')
   const [cuotas, setCuotas] = useState('12')
   const [cuotaMensual, setCuotaMensual] = useState('')
+  const [seguro, setSeguro] = useState('')
   const [fechaInicio, setFechaInicio] = useState(new Date().toISOString().slice(0, 10))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -133,6 +138,7 @@ function DebtForm({ onSaved }: { onSaved: () => void }) {
           tasa_interes: tasaNum,
           cuotas: c,
           cuota_mensual: cm,
+          seguro: parseMoney(seguro),
           fecha_inicio: fechaInicio,
           saldo_pendiente: m,
           plan_item_id: null,
@@ -162,6 +168,9 @@ function DebtForm({ onSaved }: { onSaved: () => void }) {
       </Field>
       <Field label="Cuota mensual" hint={cuotaCalculada > 0 ? `Sugerida: ${formatMoney(cuotaCalculada, 'COP')}` : undefined}>
         <MoneyInput value={cuotaMensual} onChange={setCuotaMensual} className={inputCls} />
+      </Field>
+      <Field label="Seguro mensual (opcional)" hint="Valor del seguro que se paga cada mes con la cuota.">
+        <MoneyInput value={seguro} onChange={setSeguro} className={inputCls} />
       </Field>
       <Field label="Fecha de inicio">
         <input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} className={inputCls} required />

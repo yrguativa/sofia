@@ -100,7 +100,7 @@ export function MorePage() {
                 setDeleting(true)
                 setDeleteError(null)
                 try {
-                  const { error } = await supabase.rpc('delete_my_account')
+                  const { error } = await supabase.auth.rpc('delete_my_account')
                   if (error) throw new Error(error.message)
                   await signOut()
                 } catch (err) {
